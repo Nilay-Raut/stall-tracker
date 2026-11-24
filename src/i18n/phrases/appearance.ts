@@ -5,9 +5,6 @@ export const appearance: Phrases = {
   // Tab bar + sheet
   "Add an entry": { hi: "एंट्री जोड़ें", mr: "नोंद जोडा" },
   Close: { hi: "बंद करें", mr: "बंद करा" },
-  "Money coming in": { hi: "आने वाला पैसा", mr: "येणारे पैसे" },
-  "Money spent for the shop": { hi: "दुकान के लिए खर्च", mr: "दुकानासाठी खर्च" },
-  "Cash you take for yourself": { hi: "अपने लिए निकाला नकद", mr: "स्वतःसाठी काढलेली रोख" },
 
   // Settings
   Appearance: { hi: "रूप-रंग", mr: "रूप-रंग" },

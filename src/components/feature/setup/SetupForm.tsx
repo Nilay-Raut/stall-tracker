@@ -36,19 +36,41 @@ const LANGUAGES = [
   { value: "mr", label: "मराठी" },
 ] as const;
 
-const SALES_MODES: ReadonlyArray<{ value: SalesMode; title: string; body: string }> = [
-  { value: "totals", title: msg("Totals only"), body: msg("Enter cash and UPI at closing.") },
+const SALES_MODES: ReadonlyArray<{
+  value: SalesMode;
+  title: string;
+  body: string;
+  bestFor: string;
+}> = [
+  {
+    value: "totals",
+    title: msg("Totals only"),
+    body: msg("Enter cash and UPI at closing."),
+    bestFor: msg("Best when you are too busy to use the phone while selling."),
+  },
   {
     value: "totals_items",
     title: msg("Totals + item count"),
     body: msg("Also count plates of main items. Can be skipped any day."),
+    bestFor: msg("Most stalls start here: little work, and you see what sells."),
   },
   {
     value: "bills",
     title: msg("Bill each sale"),
     body: msg("Tap the items for every sale. See what sells best; send bills on WhatsApp."),
+    bestFor: msg("Best with a helper at the counter, or a few customers at a time."),
   },
 ];
+
+type Answer = "yes" | "no" | "";
+
+/** The sales mode the two "Help me choose" answers point to, or null until answered. */
+function recommendMode(canTapEachSale: Answer, wantsBills: Answer): SalesMode | null {
+  if (canTapEachSale === "no") return "totals";
+  if (canTapEachSale === "yes" && wantsBills === "yes") return "bills";
+  if (canTapEachSale === "yes" && wantsBills === "no") return "totals_items";
+  return null;
+}
 
 const PLACEHOLDERS = [msg("Rent"), msg("Salary (monthly helper)"), msg("Electricity")];
 
@@ -76,6 +98,19 @@ export function SetupForm({ initial, isFirstSetup, daysInMonth, itemCount }: Pro
   const [closingTime, setClosingTime] = useState(initial.closingTime);
   const [openingCash, setOpeningCash] = useState(initial.openingCash);
   const [salesMode, setSalesMode] = useState<SalesMode>(initial.salesMode);
+  const [canTapEachSale, setCanTapEachSale] = useState<Answer>("");
+  const [wantsBills, setWantsBills] = useState<Answer>("");
+  const recommended = recommendMode(canTapEachSale, wantsBills);
+  const answer = (tap: Answer, bills: Answer) => {
+    setCanTapEachSale(tap);
+    setWantsBills(bills);
+    const mode = recommendMode(tap, bills);
+    if (mode) setSalesMode(mode);
+  };
+  const yesNo = [
+    { value: "yes" as const, label: t("Yes") },
+    { value: "no" as const, label: t("No") },
+  ];
   const [fixedInDailyProfit, setFixedInDailyProfit] = useState(initial.fixedInDailyProfit);
   const [costs, setCosts] = useState<CostRow[]>(() =>
     initial.costs.length > 0
@@ -146,8 +181,48 @@ export function SetupForm({ initial, isFirstSetup, daysInMonth, itemCount }: Pro
         <legend className="mb-1.5 text-xs font-semibold text-muted">
           {t("How do you want to enter sales?")}
         </legend>
+        {/* New owners cannot judge the modes yet: two plain questions pick one for them. */}
+        <details
+          open={isFirstSetup}
+          className="group rounded-card border border-dashed border-edge"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center px-3.5 text-[13px] font-bold">
+            {t("Not sure? Answer 2 questions")}
+          </summary>
+          <div className="flex flex-col gap-3 px-3.5 pb-3.5">
+            <ChoiceGroup
+              label={t("Can you tap the phone for every sale, even at busy times?")}
+              choices={yesNo}
+              value={canTapEachSale}
+              onChange={(value) => answer(value, value === "no" ? "" : wantsBills)}
+              columns={2}
+            />
+            {canTapEachSale === "yes" && (
+              <ChoiceGroup
+                label={t("Do you want a bill with items for every customer?")}
+                choices={yesNo}
+                value={wantsBills}
+                onChange={(value) => answer("yes", value)}
+                columns={2}
+              />
+            )}
+            {recommended && (
+              <p role="status" className="text-xs font-semibold text-accent-fg">
+                {t("We picked “{mode}” for you below.", {
+                  mode: t(SALES_MODES.find((m) => m.value === recommended)?.title ?? ""),
+                })}
+              </p>
+            )}
+          </div>
+        </details>
         {SALES_MODES.map((mode) => {
           const isOn = salesMode === mode.value;
+          const badge =
+            recommended === mode.value
+              ? t("Recommended for you")
+              : !recommended && mode.value === "totals_items"
+                ? t("Most popular")
+                : null;
           return (
             <label
               key={mode.value}
@@ -164,13 +239,29 @@ export function SetupForm({ initial, isFirstSetup, daysInMonth, itemCount }: Pro
                 onChange={() => setSalesMode(mode.value)}
                 className="sr-only"
               />
-              <span className="text-[15px] font-bold">{t(mode.title)}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[15px] font-bold">{t(mode.title)}</span>
+                {badge && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                      isOn ? "bg-accent-ink text-accent" : "bg-accent-soft text-accent-fg",
+                    )}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </span>
               <span className={cn("text-xs", isOn ? "text-accent-ink" : "text-muted")}>
                 {t(mode.body)}
+              </span>
+              <span className={cn("text-xs font-semibold", isOn ? "text-accent-ink" : "text-ink")}>
+                {t(mode.bestFor)}
               </span>
             </label>
           );
         })}
+        <p className="text-xs text-muted">{t("You can change this any time in Settings.")}</p>
       </fieldset>
 
       <Card>

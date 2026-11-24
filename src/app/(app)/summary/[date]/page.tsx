@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DaySummaryView } from "@/components/feature/close/DaySummaryView";
+import { FirstWeekCard } from "@/components/feature/close/FirstWeekCard";
 import { MessageCircle } from "lucide-react";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { whatsAppLink } from "@/domain/bill";
@@ -11,7 +12,7 @@ import { plateInsight } from "@/domain/plates";
 import { translator } from "@/i18n/translate";
 import { businessDate, formatDayLabel } from "@/lib/dates";
 import { summaryNotes } from "@/lib/summaryNotes";
-import { getDaySummary } from "@/server/days";
+import { closedDayCount, getDaySummary } from "@/server/days";
 import { getDayEntries } from "@/server/entries";
 import { upiBalanceAtStart } from "@/server/upiBalance";
 import { requireShop } from "@/server/queries/shop";
@@ -34,11 +35,12 @@ async function SummaryContent({ params }: Pick<PageProps<"/summary/[date]">, "pa
   const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > businessDate()) redirect("/");
 
-  const [summary, dayTarget, entries, upiStart] = await Promise.all([
+  const [summary, dayTarget, entries, upiStart, closedDays] = await Promise.all([
     getDaySummary(shop.id, date),
     dailySalesTarget(shop.id, date),
     getDayEntries(shop.id, date),
     upiBalanceAtStart(shop, date),
+    closedDayCount(shop.id, date),
   ]);
   if (!summary) redirect(`/close?date=${date}`); // not closed yet
 
@@ -76,6 +78,7 @@ async function SummaryContent({ params }: Pick<PageProps<"/summary/[date]">, "pa
         t,
         shop.language,
       )}
+      extra={<FirstWeekCard closedDays={closedDays} lang={shop.language} />}
       footer={
         <>
           <a

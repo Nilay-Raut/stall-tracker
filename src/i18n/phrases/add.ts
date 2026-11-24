@@ -150,10 +150,6 @@ export const add: Phrases = {
     },
   "Save cash to bank": { hi: "बैंक में डाला सेव करें", mr: "बँकेत भरलेले सेव्ह करा" },
   "Cash to bank": { hi: "नकद बैंक में", mr: "रोख बँकेत" },
-  "Drawer cash paid into the UPI account": {
-    hi: "गल्ले का नकद UPI खाते में",
-    mr: "गल्ल्यातील रोख UPI खात्यात",
-  },
 
   // Added: paying fixed costs
   "Pay a fixed cost": { hi: "तय खर्च का भुगतान", mr: "ठरलेल्या खर्चाचे पेमेंट" },
@@ -175,8 +171,4 @@ export const add: Phrases = {
     },
   "Save payment": { hi: "भुगतान सेव करें", mr: "पेमेंट सेव्ह करा" },
   "Pay rent or salary": { hi: "किराया या वेतन दें", mr: "भाडे किंवा पगार द्या" },
-  "A monthly fixed cost paid today": {
-    hi: "आज दिया महीने का तय खर्च",
-    mr: "आज दिलेला महिन्याचा ठरलेला खर्च",
-  },
 };

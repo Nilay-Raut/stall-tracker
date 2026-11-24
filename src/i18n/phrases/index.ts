@@ -9,6 +9,7 @@ import { close } from "./close";
 import { common } from "./common";
 import { insights } from "./insights";
 import { errors } from "./errors";
+import { guide } from "./guide";
 import { items } from "./items";
 import { payments } from "./payments";
 import { reports } from "./reports";
@@ -37,4 +38,5 @@ export const PHRASES: Phrases[] = [
   bills,
   insights,
   payments,
+  guide,
 ];

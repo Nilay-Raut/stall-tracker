@@ -4,7 +4,13 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useState } from "react";
 import { useLocalEntry, useToday } from "@/client/localStore";
 import { ButtonLink } from "@/components/ui/Button";
-import type { EntryType } from "@/domain/entry";
+import {
+  EXPENSE_CATEGORIES,
+  type EntryType,
+  type ExpenseCategory,
+  PAID_FROM,
+  type PaidFrom,
+} from "@/domain/entry";
 import { useT } from "@/i18n/client";
 import {
   CashOutForm,
@@ -25,7 +31,8 @@ const FORMS: Record<EntryType, (props: FormProps) => React.ReactNode> = {
 
 /**
  * Add or edit screen for one entry type. Fully static and client-side, so it
- * opens even offline. ?id=... edits an entry; ?date=YYYY-MM-DD adds one for another day.
+ * opens even offline. ?id=... edits an entry; ?date=YYYY-MM-DD adds one for another day;
+ * ?category=gas&paidFrom=own_pocket fill in a new expense (from "Not sure which one?").
  */
 export function AddScreen({ type }: { type: EntryType }) {
   return (
@@ -66,6 +73,13 @@ function AddScreenContent({ type }: { type: EntryType }) {
     existing?.businessDate ??
     (askedDate && /^\d{4}-\d{2}-\d{2}$/.test(askedDate) && askedDate <= today ? askedDate : today);
 
+  const category = params.get("category");
+  const paidFrom = params.get("paidFrom");
+  const preset = {
+    category: EXPENSE_CATEGORIES.find((c): c is ExpenseCategory => c === category),
+    paidFrom: PAID_FROM.find((p): p is PaidFrom => p === paidFrom),
+  };
+
   const Form = FORMS[type];
   return (
     <Form
@@ -73,6 +87,7 @@ function AddScreenContent({ type }: { type: EntryType }) {
       existing={existing}
       initialDate={initialDate}
       today={today}
+      preset={preset}
     />
   );
 }

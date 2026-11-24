@@ -22,6 +22,7 @@ import {
   shiftDate,
 } from "@/lib/dates";
 import { ENTRY_PATHS } from "@/lib/labels";
+import { DayGuide } from "./DayGuide";
 import { MorningCheck } from "./MorningCheck";
 import { RestockNudge } from "./RestockNudge";
 import { SyncLine } from "./SyncLine";
@@ -157,6 +158,15 @@ export function TodayView() {
       )}
       {today && snapshot.date === today && closedProfit === null && (
         <RestockNudge today={today} hints={snapshot.restock ?? []} />
+      )}
+      {today && snapshot.date === today && (
+        <DayGuide
+          today={today}
+          salesMode={snapshot.salesMode}
+          entryCount={view.entries.length}
+          closed={closedProfit !== null}
+          closingTime={closingTime}
+        />
       )}
       <DaySheet
         date={today ?? snapshot.date}

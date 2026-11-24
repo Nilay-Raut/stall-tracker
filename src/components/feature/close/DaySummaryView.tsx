@@ -23,6 +23,8 @@ type Props = {
   money?: StallMoney | null;
   /** Shown under the heading, e.g. "Saved on this phone, sent when back online". */
   banner?: ReactNode;
+  /** Shown above the buttons, e.g. the first-week card. */
+  extra?: ReactNode;
   /** Buttons at the bottom (Edit day, Done). */
   footer: ReactNode;
   /** Language to show it in (a prop, as this renders on the server and on the phone). */
@@ -170,6 +172,7 @@ export function DaySummaryView(props: Props) {
         </section>
       )}
 
+      {props.extra}
       <div className="mt-auto grid grid-cols-2 gap-2.5 pt-2">{props.footer}</div>
     </>
   );

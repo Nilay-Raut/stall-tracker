@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  CircleHelp,
   type LucideIcon,
   Palette,
   Smartphone,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DayGuideToggle } from "@/components/feature/DayGuideToggle";
 import { InstallHint } from "@/components/feature/InstallHint";
 import { LogoutButton } from "@/components/feature/LogoutButton";
 import { ReminderToggle } from "@/components/feature/ReminderToggle";
@@ -142,10 +144,17 @@ async function SettingsContent() {
           title={t("Appearance")}
           note={t("Colour, logo and dark mode")}
         />
+        <Row
+          href="/settings/help"
+          icon={CircleHelp}
+          title={t("How to use the app")}
+          note={t("What to enter, when, and what you get")}
+        />
       </Group>
 
       <ReminderToggle publicKey={reminderPublicKey()} closingTime={formatClock(shop.closingTime)} />
       <SoundToggle />
+      <DayGuideToggle />
       <InstallHint />
       <LogoutButton />
     </>

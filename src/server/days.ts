@@ -1,7 +1,7 @@
 import "server-only";
 import { plateCountsFromBills } from "@/domain/bill";
 import { takesSaleEntries } from "@/domain/entry";
-import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lt, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, isNotNull, isNull, lt, lte } from "drizzle-orm";
 import type { CloseInput } from "@/domain/dayClose";
 import { type DayTotals, computeDayTotals } from "@/domain/dayTotals";
 import type { PlateCount } from "@/domain/plates";
@@ -198,6 +198,15 @@ export async function getDaySummary(
       ? { date: weekBefore.businessDate, sales: weekBefore.salesTotal }
       : null;
   return { day, close, plates, lastWeek };
+}
+
+/** How many days the shop has closed up to and including `date` (the first-week card). */
+export async function closedDayCount(shopId: string, date: BusinessDate): Promise<number> {
+  const [row] = await getDb()
+    .select({ n: count() })
+    .from(days)
+    .where(and(eq(days.shopId, shopId), eq(days.status, "closed"), lte(days.businessDate, date)));
+  return row?.n ?? 0;
 }
 
 /** Profit of a day if it is closed, else null (for the Today screen). */

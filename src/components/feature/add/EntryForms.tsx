@@ -27,12 +27,20 @@ import { OtherNote, mergeNoteHints } from "./OtherNote";
 import { VoiceButton } from "./VoiceButton";
 import { billTotal } from "@/domain/bill";
 import { noteKey } from "@/domain/expenseNotes";
+import { noteSuggestsOtherEntry } from "@/domain/entryHints";
+import { ENTRY_PATHS } from "@/lib/labels";
 import { leftToPay, withPayments } from "@/domain/fixedPaid";
 import { pickSpoken } from "@/domain/spoken";
 import { AppLink } from "@/components/ui/AppLink";
 import { useEntryEditor } from "./useEntryEditor";
 
-export type FormProps = { existing: Entry | null; initialDate: BusinessDate; today: BusinessDate };
+export type FormProps = {
+  existing: Entry | null;
+  initialDate: BusinessDate;
+  today: BusinessDate;
+  /** Starting choices for a new entry, from the address (?category=gas). */
+  preset?: { category?: ExpenseCategory; paidFrom?: PaidFrom };
+};
 
 const rupeesText = (paise: number | undefined) => (paise ? String(paise / 100) : "");
 
@@ -187,12 +195,16 @@ function QuickSale({
 
 // ---------- Expense ----------
 
-export function ExpenseForm({ existing, initialDate, today }: FormProps) {
+export function ExpenseForm({ existing, initialDate, today, preset }: FormProps) {
   const t = useT();
   const editor = useEntryEditor(existing, initialDate);
   const [text, setText] = useState(rupeesText(existing?.amount));
-  const [category, setCategory] = useState<ExpenseCategory>(existing?.category ?? "raw_material");
-  const [paidFrom, setPaidFrom] = useState<PaidFrom>(existing?.paidFrom ?? "drawer");
+  const [category, setCategory] = useState<ExpenseCategory>(
+    existing ? (existing.category ?? "raw_material") : (preset?.category ?? "raw_material"),
+  );
+  const [paidFrom, setPaidFrom] = useState<PaidFrom>(
+    existing ? (existing.paidFrom ?? "drawer") : (preset?.paidFrom ?? "drawer"),
+  );
   const [material, setMaterial] = useState(() => emptyDraft(existing?.purchase ?? null));
   const [note, setNote] = useState(existing?.note ?? "");
   const snapshot = useShopSnapshot();
@@ -251,11 +263,18 @@ export function ExpenseForm({ existing, initialDate, today }: FormProps) {
         onChange={setCategory}
         tone="accent"
       />
-      {category === "salary" && (
-        <p className="-mt-1 text-xs text-muted">
-          {t("Only daily wages here. A monthly salary belongs in Settings, under fixed costs.")}
-        </p>
-      )}
+      {category === "salary" &&
+        ((snapshot?.fixedCostsMonth ?? []).length > 0 ? (
+          <WrongEntryHint
+            text={t("Only daily wages here. Paying a monthly salary?")}
+            href={ENTRY_PATHS.fixed_paid}
+            action={t("Use “Pay rent or salary”")}
+          />
+        ) : (
+          <p className="-mt-1 text-xs text-muted">
+            {t("Only daily wages here. A monthly salary belongs in Settings, under fixed costs.")}
+          </p>
+        ))}
       {category === "other" && (
         <OtherNote
           value={note}
@@ -266,6 +285,7 @@ export function ExpenseForm({ existing, initialDate, today }: FormProps) {
           }}
         />
       )}
+      {category === "other" && <NoteHint note={note} />}
       <ChoiceGroup
         label={t("Paid from")}
         choices={paidFromChoices}
@@ -301,6 +321,54 @@ export function ExpenseForm({ existing, initialDate, today }: FormProps) {
         editing={!!existing}
       />
     </AddShell>
+  );
+}
+
+/**
+ * An "Other" expense whose note sounds like rent, money taken home or a bank
+ * deposit: point to the right entry, so profit is not lowered by mistake.
+ */
+function NoteHint({ note }: { note: string }) {
+  const t = useT();
+  const type = noteSuggestsOtherEntry(note);
+  if (type === "fixed_paid") {
+    return (
+      <WrongEntryHint
+        text={t("Monthly rent? It is already counted each day, so saving it here counts it twice.")}
+        href={ENTRY_PATHS.fixed_paid}
+        action={t("Use “Pay rent or salary”")}
+      />
+    );
+  }
+  if (type === "cash_out") {
+    return (
+      <WrongEntryHint
+        text={t("Money for home is not a shop cost. Saving it here makes profit look lower.")}
+        href={ENTRY_PATHS.cash_out}
+        action={t("Use “Cash out”")}
+      />
+    );
+  }
+  if (type === "deposit") {
+    return (
+      <WrongEntryHint
+        text={t("Cash put in the bank is not spent. Saving it here makes profit look lower.")}
+        href={ENTRY_PATHS.deposit}
+        action={t("Use “Cash to bank”")}
+      />
+    );
+  }
+  return null;
+}
+
+function WrongEntryHint({ text, href, action }: { text: string; href: string; action: string }) {
+  return (
+    <p role="status" className="-mt-1 rounded-control bg-warn-bg px-3 py-2 text-xs text-warn-ink">
+      {text}{" "}
+      <AppLink href={href} className="font-bold underline">
+        {action}
+      </AppLink>
+    </p>
   );
 }
 

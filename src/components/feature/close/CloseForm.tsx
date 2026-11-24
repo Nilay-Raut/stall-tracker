@@ -334,7 +334,11 @@ function CashCheck({ context, cashSales }: { context: CloseContext; cashSales: n
       {t("You entered {entered} in cash sales. The drawer shows {drawer}.", {
         entered: formatRupees(context.entered.cashSales),
         drawer: formatRupees(cashSales),
-      })}
+      })}{" "}
+      {/* The usual reasons, so the owner knows what to look for. */}
+      {difference > 0
+        ? t("Maybe a sale was not added, or a cash sale was saved as UPI.")
+        : t("Maybe an expense or cash taken home was not added, or a UPI sale was saved as cash.")}
     </Notice>
   );
 }

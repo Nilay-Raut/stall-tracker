@@ -64,6 +64,7 @@ test("every screen of the app passes the accessibility checks", async ({ page })
     "/settings",
     "/settings/target",
     "/settings/appearance",
+    "/settings/help",
     "/setup",
     "/settings/items",
     "/no-such-screen",
